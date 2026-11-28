@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<section name="MavenProjectImportWizardPage">
+		<list key="rootDirectory">
+			<item value="E:\3rdyear\oddsem\Harshithsoa\UserService"/>
+			<item value="E:\3rdyear\oddsem\Harshithsoa\NotificationService"/>
+			<item value="E:\3rdyear\oddsem\Harshithsoa\EurekaServer"/>
+			<item value="E:\3rdyear\oddsem\Harshithsoa\ComplaintService"/>
+			<item value="E:\3rdyear\oddsem\Harshithsoa\AssignmentService"/>
+			<item value="E:\3rdyear\oddsem\Harshithsoa\APIGateway"/>
+		</list>
+		<list key="projectNameTemplate">
+			<item value="[artifactId]"/>
+			<item value="[artifactId]-TRUNK"/>
+			<item value="[artifactId]-[version]"/>
+			<item value="[groupId].[artifactId]"/>
+			<item value="[groupId].[artifactId]-[version]"/>
+			<item value="[name]"/>
+		</list>
+	</section>
+</section>

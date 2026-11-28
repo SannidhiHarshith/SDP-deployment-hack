@@ -1,0 +1,140 @@
+name: harshithsoa
+
+services:
+  postgresdb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: usersdb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d usersdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  eureka-server:
+    image: ${IMAGE_PREFIX:-sannidhiharshith}/eureka-server:${IMAGE_TAG:-latest}
+    build:
+      context: ./EurekaServer
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 9761
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  api-gateway:
+    image: ${IMAGE_PREFIX:-sannidhiharshith}/api-gateway:${IMAGE_TAG:-latest}
+    build:
+      context: ./APIGateway
+      dockerfile: Dockerfile
+    ports:
+      - "${GATEWAY_PORT:-9000}:9000"
+    environment:
+      SERVER_PORT: 9000
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_URL:-http://eureka-server:9761/eureka/}
+    depends_on:
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  user-service:
+    image: ${IMAGE_PREFIX:-sannidhiharshith}/user-service:${IMAGE_TAG:-latest}
+    build:
+      context: ./UserService
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 9004
+      SPRING_DATASOURCE_URL: ${USER_DATABASE_URL:-jdbc:postgresql://postgresdb:5432/usersdb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_URL:-http://eureka-server:9761/eureka/}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  complaint-service:
+    image: ${IMAGE_PREFIX:-sannidhiharshith}/complaint-service:${IMAGE_TAG:-latest}
+    build:
+      context: ./ComplaintService
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 9001
+      SPRING_DATASOURCE_URL: ${COMPLAINT_DATABASE_URL:-jdbc:postgresql://postgresdb:5432/complaintdb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_URL:-http://eureka-server:9761/eureka/}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  assignment-service:
+    image: ${IMAGE_PREFIX:-sannidhiharshith}/assignment-service:${IMAGE_TAG:-latest}
+    build:
+      context: ./AssignmentService
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 9002
+      SPRING_DATASOURCE_URL: ${ASSIGNMENT_DATABASE_URL:-jdbc:postgresql://postgresdb:5432/assignmentdb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_URL:-http://eureka-server:9761/eureka/}
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  notification-service:
+    image: ${IMAGE_PREFIX:-sannidhiharshith}/notification-service:${IMAGE_TAG:-latest}
+    build:
+      context: ./NotificationService
+      dockerfile: Dockerfile
+    environment:
+      SERVER_PORT: 9003
+      SPRING_DATASOURCE_URL: ${NOTIFICATION_DATABASE_URL:-jdbc:postgresql://postgresdb:5432/notificationdb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_URL:-http://eureka-server:9761/eureka/}
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+volumes:
+  postgres_data:
+
+networks:
+  microservices-network:
+    driver: bridge

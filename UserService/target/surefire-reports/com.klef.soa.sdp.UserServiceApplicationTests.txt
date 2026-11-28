@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.klef.soa.sdp.UserServiceApplicationTests
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 26.33 s -- in com.klef.soa.sdp.UserServiceApplicationTests
